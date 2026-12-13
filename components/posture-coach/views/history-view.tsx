@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, Bell, CheckCircle, ChevronLeft, ChevronRight, Clock, HelpCircle, Pencil, Trash2 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { HistoryGroup, PostureImageAnalysis, SerializedPoseLandmark, SessionSummary } from "@/lib/types";
@@ -307,6 +307,31 @@ function createPhotoScoreExplanation(session: SessionSummary, kind: ExtremaImage
 
 export function HistoryView(props: HistoryViewProps) {
   const { historyGroups, growthPostureWeek, isLoadingHistory, selectedHistoryGroup, selectedHistorySessionKey, historySessionPage, visibleHistoryMonthKey, editingSessionTitleKey, sessionTitleDraft, savingSessionTitleKey, sessionTitleErrors, expandedHistoryImageSessions, onSelectSession, onOpenDeleteSession, onShiftMonth, onSelectDate, onCloseSession, onChangePage, onTitleDraftChange, onCancelTitleEdit, onBeginTitleEdit, onToggleImages, onSaveTitle } = props;
+  const regionId = useId();
+  const [isMobile, setIsMobile] = useState(false);
+  const [isCalendarExpanded, setIsCalendarExpanded] = useState(false);
+  const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
+  const sessionButtonsRef = useRef(new Map<string, HTMLButtonElement>());
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const closeSession = (restorePosition = false) => {
+    const session = selectedHistoryGroup?.sessions.find((item) =>
+      (item.sessionTitleKey ?? getSessionTitleKey(item, selectedHistoryGroup.dateKey)) === selectedHistorySessionKey);
+    if (session && expandedHistoryImageSessions.has(session.sessionId)) onToggleImages(session.sessionId);
+    onCloseSession();
+    if (restorePosition && selectedHistorySessionKey) {
+      const button = sessionButtonsRef.current.get(selectedHistorySessionKey);
+      requestAnimationFrame(() => {
+        button?.focus({ preventScroll: true });
+        button?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+    }
+  };
   const [isCalendarHelpOpen, setIsCalendarHelpOpen] = useState(false);
   const [visibleGuidelineImages, setVisibleGuidelineImages] = useState<Set<string>>(new Set());
   const [visibleExplanationDetails, setVisibleExplanationDetails] = useState<Set<string>>(new Set());
@@ -601,6 +626,275 @@ export function HistoryView(props: HistoryViewProps) {
       return (Number.isFinite(rightTime) ? rightTime : 0) - (Number.isFinite(leftTime) ? leftTime : 0);
     })
     : [];
+  const renderSessionDetails = (session: SessionSummary) => {
+    if (!selectedHistoryGroup) return null;
+
+    const areaScores = getHistoryAreaScores(session.postureAreaStats);
+    const weakestArea = getHistoryWeakestArea(session.postureAreaStats);
+    const historyReportComment = getHistoryReportComment(areaScores);
+    const isImagesExpanded = expandedHistoryImageSessions.has(session.sessionId);
+    const sessionAverageScore = session.averageScore;
+    const hasAverage = sessionAverageScore !== null;
+    const sessionDuration = formatMinutes(session.durationMinutes ?? 0);
+    const sessionTitleKey = session.sessionTitleKey ?? getSessionTitleKey(session, selectedHistoryGroup.dateKey);
+    const sessionTrendSummary = createSessionTrendSummary(historyGroups, selectedHistoryGroup.dateKey);
+    const selectedAverageReferenceTone =
+      typeof sessionTrendSummary.selectedAverageScore === "number"
+        ? getHistoryAverageReferenceTone(sessionTrendSummary.selectedAverageScore)
+        : null;
+    const canShowSessionTrendChart =
+      sessionTrendSummary.points.length >= 2 ||
+      typeof sessionTrendSummary.selectedAverageScore === "number";
+    const displayTitle = getHistorySessionDisplayTitle(session);
+    const hasCustomTitle = Boolean(session.customTitle?.trim());
+    const isEditingTitle = editingSessionTitleKey === sessionTitleKey;
+    const isSavingTitle = savingSessionTitleKey === sessionTitleKey;
+    const titleError = sessionTitleErrors[sessionTitleKey];
+    const isSelectedHistorySession = selectedHistorySessionKey === sessionTitleKey;
+
+    return (
+      <article
+        key={session.sessionId}
+        className={`app-surface p-5 transition-colors ${isSelectedHistorySession ? "border-[#18755B] bg-[#F0FBF7]" : ""
+          }`}
+      >
+        {isMobile && <button type="button" onClick={() => closeSession(true)} className="mb-3 min-h-11 border border-[#18755B]/30 px-3 text-sm font-bold text-[#18755B]" aria-controls={`${regionId}-detail-${session.sessionId}`} aria-expanded={true}>상세 닫기</button>}
+        <div className="flex flex-col justify-between gap-3 border-b border-[rgba(18,100,76,0.16)] pb-4 md:flex-row md:items-start">
+          <div className="min-w-0 flex-1">
+            {isEditingTitle ? (
+              <form
+                className="grid gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void onSaveTitle(session, selectedHistoryGroup.dateKey);
+                }}
+              >
+                <input
+                  value={sessionTitleDraft}
+                  onChange={(event) => onTitleDraftChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      onCancelTitleEdit();
+                    }
+                  }}
+                  maxLength={SESSION_TITLE_MAX_LENGTH}
+                  autoFocus
+                  className="min-h-10 w-full border border-[rgba(18,100,76,0.35)] bg-white px-3 py-2 text-base font-bold text-gray-900"
+                  placeholder="제목을 입력해주세요"
+                />
+                <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500">
+                  <span>최대 {SESSION_TITLE_MAX_LENGTH}자</span>
+                  {titleError && <span className="font-bold text-red-600">{titleError}</span>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingTitle}
+                    className="min-h-9 border border-[#18755B] bg-[#18755B] px-3 py-1.5 text-sm font-bold text-white disabled:opacity-60"
+                  >
+                    {isSavingTitle ? "저장 중..." : "저장"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingTitle}
+                    onClick={() => {
+                      onCancelTitleEdit();
+                    }}
+                    className="min-h-9 border border-gray-300 bg-white px-3 py-1.5 text-sm font-bold text-gray-700 disabled:opacity-60"
+                  >
+                    취소
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="flex min-w-0 items-start gap-2">
+                  <p className={`min-w-0 truncate text-lg font-bold ${hasCustomTitle ? "text-gray-900" : "text-gray-500"}`}>
+                    {displayTitle}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onBeginTitleEdit(sessionTitleKey, session.customTitle ?? "")}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-gray-200 bg-white text-gray-600"
+                    aria-label="세션 제목 수정"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {titleError && <p className="mt-1 text-sm font-bold text-red-600">{titleError}</p>}
+              </>
+            )}
+            <p className="mt-1 text-sm text-gray-500">
+              {formatTime(session.startedAt)}
+              {session.endedAt ? ` - ${formatTime(session.endedAt)}` : ""} · 사용 {sessionDuration}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 md:justify-end">
+            <div className="text-right">
+              <p className="text-sm font-bold text-gray-500">평균</p>
+              <p className="text-2xl font-bold leading-none tabular-nums text-[#18755B]">{sessionAverageScore ?? "--"}</p>
+            </div>
+            {hasAverage ? (
+              sessionAverageScore >= 80 ? (
+                <CheckCircle className="h-5 w-5 text-green-600" />
+              ) : (
+                <AlertTriangle className="h-5 w-5 text-yellow-600" />
+              )
+            ) : (
+              missingScoreBadge
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-2 border-b border-[rgba(18,100,76,0.16)] py-4 text-sm sm:grid-cols-4">
+          <div>
+            <span className="block text-xs font-bold text-gray-500">최고</span>
+            <strong className="tabular-nums text-gray-900">{session.bestScore ?? "--"}</strong>
+          </div>
+          <div>
+            <span className="block text-xs font-bold text-gray-500">최저</span>
+            <strong className="tabular-nums text-gray-900">{session.worstScore ?? "--"}</strong>
+          </div>
+          <div>
+            <span className="block text-xs font-bold text-gray-500">알림</span>
+            <strong className={session.alertCount > 0 ? "tabular-nums text-orange-700" : "tabular-nums text-gray-900"}>
+              {session.alertCount}회
+            </strong>
+          </div>
+          <div>
+            <span className="block text-xs font-bold text-gray-500">사용</span>
+            <strong className="tabular-nums text-gray-900">{sessionDuration}</strong>
+          </div>
+        </div>
+
+        <div className="py-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-bold text-gray-900">주의 부위</span>
+            {weakestArea ? (
+              <strong className="inline-flex items-center gap-1.5 text-sm tabular-nums text-[#18755B]">
+                {getPostureAreaIcon(weakestArea.area, "h-4 w-4")}
+                <span>{weakestArea.label} {weakestArea.score}</span>
+              </strong>
+            ) : (
+              missingScoreBadge
+            )}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-[minmax(0,230px)_minmax(0,1fr)] md:items-center">
+            <div className="grid grid-cols-2 gap-3">
+              {areaScores.map((area) => (
+                <div key={area.area} className="min-w-0">
+                  <span className="mb-2 inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-gray-700">
+                    <span className="inline-flex shrink-0 text-[#18755B]">
+                      {getPostureAreaIcon(area.area, "h-4 w-4")}
+                    </span>
+                    <span>{area.label}</span>
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-sm font-bold tabular-nums text-[#001A12]"
+                      style={getScoreIndicatorStyle(area.score)}
+                    >
+                      {area.score ?? "--"}
+                    </span>
+                    <span className="min-w-0 text-sm font-bold text-gray-500">
+                      {area.score === null ? "측정 부족" : getStatusLabel(area.score)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="min-w-0">
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold text-gray-900">최근 5개 기록일 점수</h4>
+                  <p className="mt-0.5 text-sm font-medium text-gray-500">기록일 평균과 선택 날짜 평균 비교</p>
+                </div>
+                {sessionTrendSummary.currentPoint && (
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-[#18755B]">
+                    현재 {sessionTrendSummary.currentPoint.score}
+                  </span>
+                )}
+              </div>
+              {canShowSessionTrendChart ? (
+                <div className="h-[132px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={sessionTrendSummary.points} margin={{ top: 12, right: 16, bottom: 0, left: 4 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                      <XAxis dataKey="time" stroke="#9ca3af" fontSize={10} tickLine={false} axisLine={false} />
+                      <YAxis
+                        domain={sessionTrendSummary.yDomain}
+                        ticks={sessionTrendSummary.yTicks}
+                        allowDecimals={false}
+                        tickMargin={6}
+                        stroke="#9ca3af"
+                        fontSize={10}
+                        tickLine={false}
+                        axisLine={false}
+                        width={44}
+                      />
+                      <Tooltip />
+                      {typeof sessionTrendSummary.selectedAverageScore === "number" && (
+                        <ReferenceLine
+                          y={sessionTrendSummary.selectedAverageScore}
+                          stroke={selectedAverageReferenceTone?.stroke}
+                          strokeWidth={3}
+                          ifOverflow="extendDomain"
+                          label={{
+                            value: `해당 세션 ${sessionTrendSummary.selectedAverageScore}점`,
+                            position: "insideTopRight",
+                            fill: selectedAverageReferenceTone?.label,
+                            fontSize: 10,
+                            fontWeight: 700,
+                          }}
+                        />
+                      )}
+                      <Line type="linear" dataKey="score" stroke="#18755B" strokeWidth={1.5} dot={renderHistoryTrendDot} activeDot={renderHistoryTrendActiveDot} />
+                      {sessionTrendSummary.currentPoint && (
+                        <ReferenceDot
+                          x={sessionTrendSummary.currentPoint.time}
+                          y={sessionTrendSummary.currentPoint.score}
+                          r={5}
+                          fill="#001A12"
+                          stroke="#C4F6E8"
+                          strokeWidth={3}
+                        />
+                      )}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="flex h-[132px] items-center justify-center border border-dashed border-gray-200 bg-white px-4 text-center text-sm font-bold text-gray-500">
+                  최근 점수 흐름을 보려면 기록이 조금 더 필요해요.
+                </div>
+              )}
+              <div className="mt-2 space-y-1 text-sm leading-5 text-gray-500">
+                <p className="truncate font-bold text-gray-700">{sessionTrendSummary.caption}</p>
+                <p className="truncate">{historyReportComment}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onToggleImages(session.sessionId)}
+          className="inline-flex min-h-10 items-center justify-center gap-2 border border-[rgba(18,100,76,0.3)] bg-white px-4 py-2 text-sm font-bold text-gray-700"
+        >
+          <span>{isImagesExpanded ? "자세 이미지 닫기" : "자세 이미지 보기"}</span>
+          <ChevronRight className={`h-4 w-4 transition-transform ${isImagesExpanded ? "rotate-90" : ""}`} />
+        </button>
+
+        {isImagesExpanded && (
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {renderExtremaImageCard(session, "best")}
+            {renderExtremaImageCard(session, "worst")}
+          </div>
+        )}
+      </article>
+    );
+  };
+
   const renderSelectedHistorySessionItem = (session: SessionSummary, index: number) => {
     if (!selectedHistoryGroup) {
       return null;
@@ -612,8 +906,8 @@ export function HistoryView(props: HistoryViewProps) {
     const averageText = session.averageScore === null ? "측정 부족" : `평균 ${session.averageScore}`;
 
     return (
+      <div key={sessionTitleKey}>
       <div
-        key={sessionTitleKey}
         className={`flex w-full items-stretch border transition-colors ${isSelected
             ? "border-[#18755B] bg-[#C4F6E8] text-[#001A12]"
             : "border-[rgba(18,100,76,0.18)] bg-white text-gray-700 hover:border-[#18755B]"
@@ -623,9 +917,16 @@ export function HistoryView(props: HistoryViewProps) {
           type="button"
           onClick={() => {
             closeCalendarHelp();
-            onSelectSession(sessionTitleKey, index, historySessionsPerPage);
+            if (isMobile && isSelected) closeSession(true);
+            else {
+              if (isMobile) closeSession();
+              onSelectSession(sessionTitleKey, index, historySessionsPerPage);
+            }
           }}
-          className="min-w-0 flex-1 px-3 py-2.5 text-left"
+          ref={(button) => { if (button) sessionButtonsRef.current.set(sessionTitleKey, button); else sessionButtonsRef.current.delete(sessionTitleKey); }}
+          aria-expanded={isMobile ? isSelected : undefined}
+          aria-controls={isMobile ? `${regionId}-detail-${session.sessionId}` : undefined}
+          className="min-w-0 flex-1 scroll-mb-24 scroll-mt-40 px-3 py-2.5 text-left"
         >
           <span className="block truncate text-sm font-bold">{getHistorySessionDisplayTitle(session)}</span>
           <span className="mt-1 block truncate text-sm text-gray-500">
@@ -649,6 +950,8 @@ export function HistoryView(props: HistoryViewProps) {
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
+      {isMobile && <div id={`${regionId}-detail-${session.sessionId}`} hidden={!isSelected} className="mt-2">{isSelected && renderSessionDetails(session)}</div>}
+      </div>
     );
   };
   const historySessionTotalPages = selectedHistoryGroup
@@ -662,8 +965,6 @@ export function HistoryView(props: HistoryViewProps) {
     }) ?? null
     : null;
   const visibleHistorySessions = focusedHistorySession ? [focusedHistorySession] : [];
-  const canGoPreviousHistoryPage = !focusedHistorySession && currentHistorySessionPage > 0;
-  const canGoNextHistoryPage = !focusedHistorySession && currentHistorySessionPage < historySessionTotalPages - 1;
 
   return (
     <div className="space-y-6">
@@ -718,6 +1019,11 @@ export function HistoryView(props: HistoryViewProps) {
       ) : selectedHistoryGroup ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:items-start">
           <section className="app-surface p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+            <div className="mb-3 flex items-center justify-between gap-2 md:hidden">
+              <span className="min-w-0 text-sm font-bold">{formatDateKey(selectedHistoryGroup.dateKey)}</span>
+              <button type="button" className="shrink-0 border border-[#18755B]/30 px-3 text-sm font-bold text-[#18755B]" aria-expanded={isCalendarExpanded} aria-controls={`${regionId}-calendar`} onClick={() => { closeCalendarHelp(); setIsCalendarExpanded((open) => !open); }}>{isCalendarExpanded ? "달력 접기" : "날짜 변경"}</button>
+            </div>
+            <div id={`${regionId}-calendar`} className={isCalendarExpanded ? "" : "hidden md:block"}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-gray-900">기록 달력</h2>
@@ -794,9 +1100,12 @@ export function HistoryView(props: HistoryViewProps) {
                         return;
                       }
                       closeCalendarHelp();
+                      closeSession();
+                      setIsCalendarExpanded(false);
+                      setIsSummaryExpanded(false);
                       onSelectDate(dateKey);
                     }}
-                    className={`relative flex aspect-square min-h-9 items-center justify-center border text-sm font-bold transition-colors ${isSelected
+                    className={`app-calendar-day relative flex aspect-square min-h-9 items-center justify-center border text-sm font-bold transition-colors ${isSelected
                         ? isToday
                           ? "border-[#003D2B] bg-[#003D2B] text-white ring-2 ring-[#001A12]"
                           : `${calendarTone?.border ?? "border-[#18755B]"} ${calendarTone?.bg ?? "bg-[#E7FFF7]"} ${calendarTone?.text ?? "text-[#12644C]"
@@ -813,6 +1122,7 @@ export function HistoryView(props: HistoryViewProps) {
                 );
               })}
             </div>
+            </div>
             <div className="mt-5 border-t border-[rgba(18,100,76,0.14)] pb-2 pt-4 lg:pr-1">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-gray-900">선택한 날짜의 세션</h3>
@@ -820,22 +1130,32 @@ export function HistoryView(props: HistoryViewProps) {
               </div>
               {selectedHistorySessions.length > 0 ? (
                 <div className="grid gap-2">
-                  {selectedHistorySessions.map(renderSelectedHistorySessionItem)}
+                  {(isMobile ? selectedHistorySessions.slice(currentHistorySessionPage * historySessionsPerPage, (currentHistorySessionPage + 1) * historySessionsPerPage) : selectedHistorySessions).map((session, index) => renderSelectedHistorySessionItem(session, isMobile ? currentHistorySessionPage * historySessionsPerPage + index : index))}
                 </div>
               ) : (
                 <p className="border border-dashed border-gray-200 bg-white px-3 py-3 text-sm text-gray-500">
                   선택한 날짜의 세션이 없습니다.
                 </p>
               )}
+              {isMobile && historySessionTotalPages > 1 && <div className="mt-3 flex items-center justify-between gap-2">
+                <button type="button" aria-label="이전 세션 페이지" disabled={currentHistorySessionPage === 0} className="border px-3 disabled:opacity-40" onClick={() => { closeSession(); onChangePage(-1); }}>이전</button>
+                <span className="text-sm">{currentHistorySessionPage + 1} / {historySessionTotalPages}</span>
+                <button type="button" aria-label="다음 세션 페이지" disabled={currentHistorySessionPage >= historySessionTotalPages - 1} className="border px-3 disabled:opacity-40" onClick={() => { closeSession(); onChangePage(1); }}>다음</button>
+              </div>}
             </div>
           </section>
 
           <div className="min-w-0 space-y-4">
-            <section className="app-surface p-6">
+            <section className="app-surface p-4 md:p-6">
+              <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 text-left text-sm md:hidden" aria-expanded={isSummaryExpanded} aria-controls={`${regionId}-summary`} onClick={() => setIsSummaryExpanded((open) => !open)}>
+                <span>측정 {selectedHistoryGroup.sessionCount}회 · 평균 {selectedHistoryGroup.averageScore ?? "--"}점</span>
+                <span className="font-bold text-[#18755B]">{isSummaryExpanded ? "요약 접기" : "요약 펼치기"}</span>
+              </button>
+              <div id={`${regionId}-summary`} className={isSummaryExpanded ? "mt-3 md:mt-0" : "hidden md:block"}>
               <div className="mb-4">
                 <h3 className="text-lg font-bold text-gray-900">{formatDateKey(selectedHistoryGroup.dateKey)}</h3>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {renderStatCard("총 측정", `${selectedHistoryGroup.sessionCount}회`, <Activity className="h-4 w-4" />)}
                 {renderStatCard(
                   "평균",
@@ -857,9 +1177,10 @@ export function HistoryView(props: HistoryViewProps) {
                   {getGrowthPostureHistoryMessage(selectedHistoryGroup.averageScore)}
                 </p>
               </div>
+              </div>
             </section>
 
-            <section className="space-y-3">
+            <section className="hidden space-y-3 md:block">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-gray-900">세션 기록</h2>
@@ -873,7 +1194,7 @@ export function HistoryView(props: HistoryViewProps) {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={onCloseSession}
+                      onClick={() => closeSession()}
                       className="min-h-9 border border-[rgba(18,100,76,0.24)] bg-white px-3 py-1.5 text-sm font-bold text-[#18755B]"
                     >
                       닫기
@@ -884,275 +1205,11 @@ export function HistoryView(props: HistoryViewProps) {
 
               {!focusedHistorySession && (
                 <div className="app-surface border border-dashed border-[rgba(18,100,76,0.24)] bg-white p-6 text-sm font-bold text-gray-500">
-                  선택한 날짜의 세션을 왼쪽 목록에서 선택해주세요.
+                  선택한 날짜의 세션을 목록에서 선택해주세요.
                 </div>
               )}
 
-              {visibleHistorySessions.map((session) => {
-                const areaScores = getHistoryAreaScores(session.postureAreaStats);
-                const weakestArea = getHistoryWeakestArea(session.postureAreaStats);
-                const historyReportComment = getHistoryReportComment(areaScores);
-                const isImagesExpanded = expandedHistoryImageSessions.has(session.sessionId);
-                const sessionAverageScore = session.averageScore;
-                const hasAverage = sessionAverageScore !== null;
-                const sessionDuration = formatMinutes(session.durationMinutes ?? 0);
-                const sessionTitleKey = session.sessionTitleKey ?? getSessionTitleKey(session, selectedHistoryGroup.dateKey);
-                const sessionTrendSummary = createSessionTrendSummary(historyGroups, selectedHistoryGroup.dateKey);
-                const selectedAverageReferenceTone =
-                  typeof sessionTrendSummary.selectedAverageScore === "number"
-                    ? getHistoryAverageReferenceTone(sessionTrendSummary.selectedAverageScore)
-                    : null;
-                const canShowSessionTrendChart =
-                  sessionTrendSummary.points.length >= 2 ||
-                  typeof sessionTrendSummary.selectedAverageScore === "number";
-                const displayTitle = getHistorySessionDisplayTitle(session);
-                const hasCustomTitle = Boolean(session.customTitle?.trim());
-                const isEditingTitle = editingSessionTitleKey === sessionTitleKey;
-                const isSavingTitle = savingSessionTitleKey === sessionTitleKey;
-                const titleError = sessionTitleErrors[sessionTitleKey];
-                const isSelectedHistorySession = selectedHistorySessionKey === sessionTitleKey;
-
-                return (
-                  <article
-                    key={session.sessionId}
-                    className={`app-surface p-5 transition-colors ${isSelectedHistorySession ? "border-[#18755B] bg-[#F0FBF7]" : ""
-                      }`}
-                  >
-                    <div className="flex flex-col justify-between gap-3 border-b border-[rgba(18,100,76,0.16)] pb-4 md:flex-row md:items-start">
-                      <div className="min-w-0 flex-1">
-                        {isEditingTitle ? (
-                          <form
-                            className="grid gap-2"
-                            onSubmit={(event) => {
-                              event.preventDefault();
-                              void onSaveTitle(session, selectedHistoryGroup.dateKey);
-                            }}
-                          >
-                            <input
-                              value={sessionTitleDraft}
-                              onChange={(event) => onTitleDraftChange(event.target.value)}
-                              onKeyDown={(event) => {
-                                if (event.key === "Escape") {
-                                  onCancelTitleEdit();
-                                }
-                              }}
-                              maxLength={SESSION_TITLE_MAX_LENGTH}
-                              autoFocus
-                              className="min-h-10 w-full border border-[rgba(18,100,76,0.35)] bg-white px-3 py-2 text-base font-bold text-gray-900"
-                              placeholder="제목을 입력해주세요"
-                            />
-                            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                              <span>최대 {SESSION_TITLE_MAX_LENGTH}자</span>
-                              {titleError && <span className="font-bold text-red-600">{titleError}</span>}
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              <button
-                                type="submit"
-                                disabled={isSavingTitle}
-                                className="min-h-9 border border-[#18755B] bg-[#18755B] px-3 py-1.5 text-sm font-bold text-white disabled:opacity-60"
-                              >
-                                {isSavingTitle ? "저장 중..." : "저장"}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isSavingTitle}
-                                onClick={() => {
-                                  onCancelTitleEdit();
-                                }}
-                                className="min-h-9 border border-gray-300 bg-white px-3 py-1.5 text-sm font-bold text-gray-700 disabled:opacity-60"
-                              >
-                                취소
-                              </button>
-                            </div>
-                          </form>
-                        ) : (
-                          <>
-                            <div className="flex min-w-0 items-start gap-2">
-                              <p className={`min-w-0 truncate text-lg font-bold ${hasCustomTitle ? "text-gray-900" : "text-gray-500"}`}>
-                                {displayTitle}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() => onBeginTitleEdit(sessionTitleKey, session.customTitle ?? "")}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-gray-200 bg-white text-gray-600"
-                                aria-label="세션 제목 수정"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                            {titleError && <p className="mt-1 text-sm font-bold text-red-600">{titleError}</p>}
-                          </>
-                        )}
-                        <p className="mt-1 text-sm text-gray-500">
-                          {formatTime(session.startedAt)}
-                          {session.endedAt ? ` - ${formatTime(session.endedAt)}` : ""} · 사용 {sessionDuration}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3 md:justify-end">
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-gray-500">평균</p>
-                          <p className="text-2xl font-bold leading-none tabular-nums text-[#18755B]">{sessionAverageScore ?? "--"}</p>
-                        </div>
-                        {hasAverage ? (
-                          sessionAverageScore >= 80 ? (
-                            <CheckCircle className="h-5 w-5 text-green-600" />
-                          ) : (
-                            <AlertTriangle className="h-5 w-5 text-yellow-600" />
-                          )
-                        ) : (
-                          missingScoreBadge
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="grid gap-2 border-b border-[rgba(18,100,76,0.16)] py-4 text-sm sm:grid-cols-4">
-                      <div>
-                        <span className="block text-xs font-bold text-gray-500">최고</span>
-                        <strong className="tabular-nums text-gray-900">{session.bestScore ?? "--"}</strong>
-                      </div>
-                      <div>
-                        <span className="block text-xs font-bold text-gray-500">최저</span>
-                        <strong className="tabular-nums text-gray-900">{session.worstScore ?? "--"}</strong>
-                      </div>
-                      <div>
-                        <span className="block text-xs font-bold text-gray-500">알림</span>
-                        <strong className={session.alertCount > 0 ? "tabular-nums text-orange-700" : "tabular-nums text-gray-900"}>
-                          {session.alertCount}회
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="block text-xs font-bold text-gray-500">사용</span>
-                        <strong className="tabular-nums text-gray-900">{sessionDuration}</strong>
-                      </div>
-                    </div>
-
-                    <div className="py-4">
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-gray-900">주의 부위</span>
-                        {weakestArea ? (
-                          <strong className="inline-flex items-center gap-1.5 text-sm tabular-nums text-[#18755B]">
-                            {getPostureAreaIcon(weakestArea.area, "h-4 w-4")}
-                            <span>{weakestArea.label} {weakestArea.score}</span>
-                          </strong>
-                        ) : (
-                          missingScoreBadge
-                        )}
-                      </div>
-
-                      <div className="grid gap-4 md:grid-cols-[minmax(0,230px)_minmax(0,1fr)] md:items-center">
-                        <div className="grid grid-cols-2 gap-3">
-                          {areaScores.map((area) => (
-                            <div key={area.area} className="min-w-0">
-                              <span className="mb-2 inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-gray-700">
-                                <span className="inline-flex shrink-0 text-[#18755B]">
-                                  {getPostureAreaIcon(area.area, "h-4 w-4")}
-                                </span>
-                                <span>{area.label}</span>
-                              </span>
-                              <div className="flex items-center gap-3">
-                                <span
-                                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-sm font-bold tabular-nums text-[#001A12]"
-                                  style={getScoreIndicatorStyle(area.score)}
-                                >
-                                  {area.score ?? "--"}
-                                </span>
-                                <span className="min-w-0 text-sm font-bold text-gray-500">
-                                  {area.score === null ? "측정 부족" : getStatusLabel(area.score)}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="mb-2 flex items-start justify-between gap-3">
-                            <div>
-                              <h4 className="text-sm font-bold text-gray-900">최근 5개 기록일 점수</h4>
-                              <p className="mt-0.5 text-sm font-medium text-gray-500">기록일 평균과 선택 날짜 평균 비교</p>
-                            </div>
-                            {sessionTrendSummary.currentPoint && (
-                              <span className="shrink-0 text-sm font-bold tabular-nums text-[#18755B]">
-                                현재 {sessionTrendSummary.currentPoint.score}
-                              </span>
-                            )}
-                          </div>
-                          {canShowSessionTrendChart ? (
-                            <div className="h-[132px]">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={sessionTrendSummary.points} margin={{ top: 12, right: 16, bottom: 0, left: 4 }}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                                  <XAxis dataKey="time" stroke="#9ca3af" fontSize={10} tickLine={false} axisLine={false} />
-                                  <YAxis
-                                    domain={sessionTrendSummary.yDomain}
-                                    ticks={sessionTrendSummary.yTicks}
-                                    allowDecimals={false}
-                                    tickMargin={6}
-                                    stroke="#9ca3af"
-                                    fontSize={10}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    width={44}
-                                  />
-                                  <Tooltip />
-                                  {typeof sessionTrendSummary.selectedAverageScore === "number" && (
-                                    <ReferenceLine
-                                      y={sessionTrendSummary.selectedAverageScore}
-                                      stroke={selectedAverageReferenceTone?.stroke}
-                                      strokeWidth={3}
-                                      ifOverflow="extendDomain"
-                                      label={{
-                                        value: `해당 세션 ${sessionTrendSummary.selectedAverageScore}점`,
-                                        position: "insideTopRight",
-                                        fill: selectedAverageReferenceTone?.label,
-                                        fontSize: 10,
-                                        fontWeight: 700,
-                                      }}
-                                    />
-                                  )}
-                                  <Line type="linear" dataKey="score" stroke="#18755B" strokeWidth={1.5} dot={renderHistoryTrendDot} activeDot={renderHistoryTrendActiveDot} />
-                                  {sessionTrendSummary.currentPoint && (
-                                    <ReferenceDot
-                                      x={sessionTrendSummary.currentPoint.time}
-                                      y={sessionTrendSummary.currentPoint.score}
-                                      r={5}
-                                      fill="#001A12"
-                                      stroke="#C4F6E8"
-                                      strokeWidth={3}
-                                    />
-                                  )}
-                                </LineChart>
-                              </ResponsiveContainer>
-                            </div>
-                          ) : (
-                            <div className="flex h-[132px] items-center justify-center border border-dashed border-gray-200 bg-white px-4 text-center text-sm font-bold text-gray-500">
-                              최근 점수 흐름을 보려면 기록이 조금 더 필요해요.
-                            </div>
-                          )}
-                          <div className="mt-2 space-y-1 text-sm leading-5 text-gray-500">
-                            <p className="truncate font-bold text-gray-700">{sessionTrendSummary.caption}</p>
-                            <p className="truncate">{historyReportComment}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleImages(session.sessionId)}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 border border-[rgba(18,100,76,0.3)] bg-white px-4 py-2 text-sm font-bold text-gray-700"
-                    >
-                      <span>{isImagesExpanded ? "자세 이미지 닫기" : "자세 이미지 보기"}</span>
-                      <ChevronRight className={`h-4 w-4 transition-transform ${isImagesExpanded ? "rotate-90" : ""}`} />
-                    </button>
-
-                    {isImagesExpanded && (
-                      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                        {renderExtremaImageCard(session, "best")}
-                        {renderExtremaImageCard(session, "worst")}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
+              {!isMobile && visibleHistorySessions.map(renderSessionDetails)}
             </section>
           </div>
         </div>

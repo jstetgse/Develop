@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Bell, ChevronLeft, ChevronRight, Clock, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { HistoryGroup, Settings, SideMode } from "@/lib/types";
 import { SESSION_TITLE_MAX_LENGTH, getSessionTitleKey } from "@/lib/session-title";
@@ -74,6 +74,23 @@ type PostureCoachDialogsProps = {
 };
 
 export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateViewport = () => {
+      document.documentElement.style.setProperty("--dialog-height", `${viewport.height}px`);
+      document.documentElement.style.setProperty("--dialog-top", `${viewport.offsetTop}px`);
+    };
+    updateViewport();
+    viewport.addEventListener("resize", updateViewport);
+    viewport.addEventListener("scroll", updateViewport);
+    return () => {
+      viewport.removeEventListener("resize", updateViewport);
+      viewport.removeEventListener("scroll", updateViewport);
+      document.documentElement.style.removeProperty("--dialog-height");
+      document.documentElement.style.removeProperty("--dialog-top");
+    };
+  }, []);
   const {
     activeAnalysisSettingsPanel, badPostureDurationMinutesInput, historyDeleteError,
     historyDeleteScope, historyDeleteSessionKeys, historyDeleteStep, isAnalysisSettingsOpen,
@@ -178,8 +195,8 @@ export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
       !isStretchTtsSupported || !stretchSettingsDraft.ttsEnabled || stretchTtsVoiceOptions.length === 0;
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-end bg-black/35 px-4 py-6 sm:items-center sm:justify-center">
-        <section className="flex max-h-[88vh] w-full max-w-xl flex-col border border-[rgba(18,100,76,0.24)] bg-white">
+      <div className="app-dialog fixed inset-0 z-[70] flex items-end overflow-y-auto bg-black/35 px-3 py-3 sm:items-center sm:justify-center sm:px-4 sm:py-6">
+        <section className="flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col border border-[rgba(18,100,76,0.24)] bg-white">
           <div className="flex items-start justify-between gap-4 border-b border-[rgba(18,100,76,0.16)] p-5">
             <div>
               <p className="text-lg font-bold text-gray-900">스트레칭 설정</p>
@@ -276,8 +293,8 @@ export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
     }
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-end bg-black/35 px-4 py-6 sm:items-center sm:justify-center">
-        <section className="flex max-h-[88vh] w-full max-w-2xl flex-col border border-[rgba(18,100,76,0.24)] bg-white">
+      <div className="app-dialog fixed inset-0 z-[70] flex items-end overflow-y-auto bg-black/35 px-3 py-3 sm:items-center sm:justify-center sm:px-4 sm:py-6">
+        <section className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col border border-[rgba(18,100,76,0.24)] bg-white">
           <div className="flex items-start justify-between gap-4 border-b border-[rgba(18,100,76,0.16)] p-5">
             <div>
               <p className="text-lg font-bold text-gray-900">분석 설정</p>
@@ -582,7 +599,7 @@ export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
     }
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-end bg-black/35 px-4 py-6 sm:items-center sm:justify-center">
+      <div className="app-dialog fixed inset-0 z-[70] flex items-end overflow-y-auto bg-black/35 px-3 py-3 sm:items-center sm:justify-center sm:px-4 sm:py-6">
         <section className="w-full max-w-md border border-[rgba(18,100,76,0.24)] bg-white p-5 shadow-xl">
           <div className="mb-4">
             <p className="text-lg font-bold text-gray-900">기록이 저장되었습니다</p>
@@ -647,7 +664,7 @@ export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
     }
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-end bg-black/35 px-4 py-6 sm:items-center sm:justify-center">
+      <div className="app-dialog fixed inset-0 z-[70] flex items-end overflow-y-auto bg-black/35 px-3 py-3 sm:items-center sm:justify-center sm:px-4 sm:py-6">
         <section className="w-full max-w-md border border-[rgba(18,100,76,0.24)] bg-white p-5 shadow-xl">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
@@ -716,7 +733,7 @@ export function PostureCoachDialogs(props: PostureCoachDialogsProps) {
     };
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-end bg-black/35 px-4 py-6 sm:items-center sm:justify-center">
+      <div className="app-dialog fixed inset-0 z-[70] flex items-end overflow-y-auto bg-black/35 px-3 py-3 sm:items-center sm:justify-center sm:px-4 sm:py-6">
         <section className="w-full max-w-md border border-red-200 bg-white p-5 shadow-xl">
           {historyDeleteStep === "scope" ? (
             <>

@@ -38,6 +38,7 @@ type HomeViewProps = {
 type HomeRecordPanel = "week" | "flow";
 
 export function HomeView({ homePostureSummary, homeAttentionTone, homeScoreInsight, combinedScorePoints, settings, growthPostureWeek, isLoadingHistory, onOpenGrowthSettings, onNavigate }: HomeViewProps) {
+  const [isHeightNoteOpen, setIsHeightNoteOpen] = useState(false);
   const [activeRecordPanel, setActiveRecordPanel] = useState<HomeRecordPanel>("week");
   const heightPrediction = calculateFinalHeightPrediction(
     settings.growthSex,
@@ -71,7 +72,7 @@ export function HomeView({ homePostureSummary, homeAttentionTone, homeScoreInsig
                 <h2 className="text-lg font-bold text-gray-900">오늘의 자세 요약</h2>
               </div>
             </div>
-            <div className="grid gap-3 text-sm sm:grid-cols-[minmax(260px,0.8fr)_minmax(300px,1fr)] sm:items-start">
+            <div className="grid gap-3 text-sm md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:items-start">
               <div className="grid max-w-[360px] gap-3">
                 <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-2 leading-5">
                   <span className="shrink-0 text-gray-500">주의 부위</span>
@@ -150,18 +151,15 @@ export function HomeView({ homePostureSummary, homeAttentionTone, homeScoreInsig
                   <button
                     type="button"
                     aria-label="키 예측 안내"
-                    aria-describedby="height-prediction-note"
+                    aria-describedby={isHeightNoteOpen ? "height-prediction-note" : undefined}
+                    aria-expanded={isHeightNoteOpen}
+                    onClick={() => setIsHeightNoteOpen((open) => !open)}
+                    onKeyDown={(event) => { if (event.key === "Escape") setIsHeightNoteOpen(false); }}
                     className="flex h-5 w-5 items-center justify-center rounded-full border border-[#18755B] text-xs font-black leading-none text-[#18755B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18755B]"
                   >
                     !
                   </button>
-                  <span
-                    id="height-prediction-note"
-                    role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-[min(280px,calc(100vw-3rem))] -translate-x-1/2 border border-gray-200 bg-gray-900 px-3 py-2 text-left text-xs font-medium leading-5 text-white shadow-lg group-hover:block group-focus-within:block"
-                  >
-                    현재 성장 위치가 유지된다는 가정의 교육용 통계 추정이며, 의학적 최종 키 예측이 아닙니다.
-                  </span>
+
                 </span>
               </div>
               {heightPrediction && (
@@ -170,6 +168,12 @@ export function HomeView({ homePostureSummary, homeAttentionTone, homeScoreInsig
                 </span>
               )}
             </div>
+
+            {isHeightNoteOpen && (
+              <p id="height-prediction-note" role="tooltip" className="mb-3 border border-gray-200 bg-gray-900 px-3 py-2 text-sm leading-5 text-white">
+                현재 성장 위치가 유지된다는 가정의 교육용 통계 추정이며, 의학적 최종 키 예측이 아닙니다.
+              </p>
+            )}
 
             {heightPrediction ? (
               <>
@@ -257,7 +261,7 @@ export function HomeView({ homePostureSummary, homeAttentionTone, homeScoreInsig
                         <XAxis dataKey="time" stroke="#9ca3af" fontSize={12} />
                         <YAxis domain={[0, 100]} stroke="#9ca3af" fontSize={12} />
                         <Tooltip />
-                        <Line type="linear" dataKey="score" stroke="#18755B" strokeWidth={2} dot={{ r: 3 }} />
+                        <Line type="linear" dataKey="score" stroke="#18755B" strokeWidth={2} dot={combinedScorePoints.length <= 100 ? { r: 3 } : false} isAnimationActive={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (

@@ -20,8 +20,8 @@ export function AppChrome(props: AppChromeProps) {
   const { activeTab, alertMessage, authUser, cameraText, cameraTone, storageText, storageTone, children, onLogout, onTabChange } = props;
   return (
     <div className={`app-shell ${activeTab === "home" ? "flex min-h-dvh flex-col" : "min-h-screen"}`}>
-      <nav className="sticky top-0 z-50 shrink-0 border-b border-[#12644C]/20 bg-[#C4F6E8]">
-        <div className="mx-auto max-w-[1100px] px-6">
+      <nav className="sticky top-0 z-50 shrink-0 pt-[env(safe-area-inset-top)] border-b border-[#12644C]/20 bg-[#C4F6E8]">
+        <div className="mx-auto max-w-[1100px] px-3 sm:px-6">
           <div className="flex flex-col gap-1.5 py-2">
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -32,22 +32,22 @@ export function AppChrome(props: AppChromeProps) {
                 <span className={`inline-flex items-center gap-1.5 px-1 py-1 text-xs font-medium ${cameraTone === "good" ? "text-[#18755B]" : cameraTone === "danger" ? "text-red-700" : cameraTone === "warn" ? "text-yellow-700" : "text-gray-600"}`}>
                   <span className="app-status-dot" />{cameraText}
                 </span>
-                <span className={`inline-flex items-center gap-1.5 px-1 py-1 text-xs font-medium ${storageTone === "good" ? "text-[#18755B]" : storageTone === "danger" ? "text-red-700" : "text-yellow-700"}`}>
+                <span className={`${storageTone === "danger" ? "inline-flex" : "hidden sm:inline-flex"} items-center gap-1.5 px-1 py-1 text-xs font-medium ${storageTone === "good" ? "text-[#18755B]" : storageTone === "danger" ? "text-red-700" : "text-yellow-700"}`}>
                   <span className="app-status-dot" />{storageText}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex max-w-full items-center gap-2 border border-gray-200 px-2 py-1 text-gray-700">
-                  {authUser.photoURL ? <img src={authUser.photoURL} alt="" className="h-7 w-7 rounded-full border border-white object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-gray-50"><User className="h-4 w-4 text-gray-600" /></span>}
-                  <span className="max-w-[180px] truncate text-sm">{authUser.displayName ?? authUser.email}</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 max-w-full flex-1 items-center gap-2 border border-gray-200 px-2 py-1 text-gray-700">
+                  {authUser.photoURL ? <img src={authUser.photoURL} alt="" className="h-7 w-7 shrink-0 rounded-full border border-white object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-gray-50"><User className="h-4 w-4 text-gray-600" /></span>}
+                  <span className="min-w-0 max-w-[180px] truncate text-sm">{authUser.displayName ?? authUser.email}</span>
                 </div>
-                <button type="button" onClick={() => void onLogout()} className="flex items-center gap-2 border border-transparent px-2 py-1 text-sm text-gray-700"><LogOut className="h-4 w-4" />로그아웃</button>
+                <button type="button" onClick={() => void onLogout()} className="flex shrink-0 items-center gap-2 border border-transparent px-2 py-1 text-sm text-gray-700"><LogOut className="h-4 w-4" />로그아웃</button>
               </div>
             </div>
           </div>
         </div>
       </nav>
-      <main className={`mx-auto max-w-[1100px] px-6 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 ${activeTab === "home" ? "flex w-full flex-1 flex-col justify-center lg:pb-[calc(5rem+80px+env(safe-area-inset-bottom))]" : ""}`}>
+      <main className={`mx-auto max-w-[1100px] px-3 sm:px-6 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 ${activeTab === "home" ? "flex w-full flex-1 flex-col justify-center lg:pb-[calc(5rem+80px+env(safe-area-inset-bottom))]" : ""}`}>
         {alertMessage && <section className="mb-6 border border-yellow-200 bg-yellow-50 p-5"><div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-bold text-yellow-950">자세 주의</h3><AlertTriangle className="h-5 w-5 text-yellow-600" /></div><p className="text-sm leading-6 text-yellow-800">{alertMessage}</p></section>}
         {children}
       </main>

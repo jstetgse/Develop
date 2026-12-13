@@ -382,7 +382,7 @@ export function usePostureSession({ uid, settings, captureCurrentFrame, setActiv
     recordPostureAreaStats(postureAreaStatsRef.current, posture);
     const cumulativeAverage = calculateSessionAverage(scoreTotalRef.current, scoreCountRef.current) ?? posture.score;
     latestSessionAverageRef.current = cumulativeAverage;
-    setSessionAverageScore(cumulativeAverage);
+
     if (!bestSnapshotRef.current || posture.score > bestSnapshotRef.current.score) {
       bestSnapshotRef.current = {
         ...(bestSnapshotRef.current ?? createExtremaScore(posture.score)),
@@ -404,6 +404,7 @@ export function usePostureSession({ uid, settings, captureCurrentFrame, setActiv
     if (!lastRealtimeScoreUpdateAtRef.current) lastRealtimeScoreUpdateAtRef.current = now;
     if (now - lastRealtimeScoreUpdateAtRef.current >= getRealtimeScoreIntervalMs(settingsRef.current) && realtimeScoreWindowRef.current.length) {
       trendScore = averageScores(realtimeScoreWindowRef.current);
+      setSessionAverageScore(cumulativeAverage);
       setLatestPosture(withPostureScore(posture, trendScore, settingsRef.current.warningScoreThreshold));
       realtimeScoreWindowRef.current = [];
       lastRealtimeScoreUpdateAtRef.current = now;

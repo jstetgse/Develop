@@ -1,3 +1,4 @@
+import { CameraViewport } from "@/components/posture-coach/camera-viewport";
 import { useEffect, useState, type RefObject } from "react";
 import { ArrowRight, ChevronRight, Clock, ListOrdered, SlidersHorizontal, VideoOff } from "lucide-react";
 import type { StretchCoachingResult, StretchDefinition, StretchStep } from "@/lib/types";
@@ -402,11 +403,9 @@ export function StretchingView(props: StretchingViewProps) {
             <span className="font-bold text-gray-700">{stepCountText}</span>
           </div>
 
-          <div className="app-camera-frame relative mt-2 aspect-video overflow-hidden">
-            <video ref={videoRef} className="absolute inset-0 h-full w-full scale-x-[-1] object-cover" playsInline muted />
-            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+          <CameraViewport videoRef={videoRef} canvasRef={canvasRef}>
             {!isRunning && (
-              <div className="app-camera-standby absolute inset-0 p-4">
+              <div className="app-camera-standby hidden sm:absolute sm:inset-0 sm:block sm:p-4">
                 <div aria-hidden="true">
                   <span className="app-camera-standby-corner left-4 top-4 border-l border-t" />
                   <span className="app-camera-standby-corner right-4 top-4 border-r border-t" />
@@ -423,7 +422,7 @@ export function StretchingView(props: StretchingViewProps) {
               </div>
             )}
             {selectedStretch && activeStretchStep && (
-              <div className="absolute right-4 top-4 flex max-w-[75%] flex-wrap justify-end gap-1.5">
+              <div className="absolute right-4 top-4 hidden max-w-[75%] sm:flex flex-wrap justify-end gap-1.5">
                 <span className="border border-[#70E5C4]/40 bg-[#18755B]/90 px-2.5 py-1 text-xs font-bold text-white">
                   {activeStretchStepIndex + 1} / {selectedStretch.steps.length} 단계
                 </span>
@@ -434,7 +433,20 @@ export function StretchingView(props: StretchingViewProps) {
                 </span>
               </div>
             )}
-          </div>
+          </CameraViewport>
+          {!isRunning && <p className="mt-2 text-sm text-gray-600 sm:hidden">스트레칭 분석 시작을 누르면 카메라가 켜집니다.</p>}
+          {selectedStretch && activeStretchStep && (
+            <div className="mt-2 flex flex-wrap gap-1.5 sm:hidden">
+                <span className="border border-[#70E5C4]/40 bg-[#18755B]/90 px-2.5 py-1 text-xs font-bold text-white">
+                  {activeStretchStepIndex + 1} / {selectedStretch.steps.length} 단계
+                </span>
+                <span className="border border-yellow-200/70 bg-yellow-300/90 px-2.5 py-1 text-xs font-bold text-blue-950">
+                  {isDynamicStretchStep(activeStretchStep)
+                    ? `반복: ${stretchCoaching.repeatCount ?? 0} / ${stretchCoaching.targetRepeats ?? 3}`
+                    : `유지 시간: ${stretchCoaching.holdSeconds ?? 0} / 5초`}
+                </span>
+              </div>
+            )}
 
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button

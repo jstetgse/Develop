@@ -66,7 +66,9 @@ export function usePoseCamera(options: UsePoseCameraOptions) {
     const video = videoRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !video || !context || !video.videoWidth || !video.videoHeight) return;
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight; context.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth;
+    if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight;
+    context.clearRect(0, 0, canvas.width, canvas.height);
     const overlay = overlayStateRef.current();
     const step = getStretchById(overlay.stretchId)?.steps[overlay.stepIndex];
     if (step) {

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-labelledby="title desc">
+  <title id="title">자세 분석 참고 자료</title>
+  <desc id="desc">제공된 본문의 건강iN 목 각도별 하중과 RULA 허리 기울기별 기본 점수를 나누어 정리한 표.</desc>
+  <rect width="1400" height="1080" fill="#f4f7fb"/>
+  <style>
+    text { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; fill: #172033; }
+    .title { font-size: 38px; font-weight: 700; }
+    .section { font-size: 29px; font-weight: 700; }
+    .head { font-size: 23px; font-weight: 700; fill: #ffffff; }
+    .cell { font-size: 22px; font-weight: 500; }
+    .score { font-size: 22px; font-weight: 700; fill: #2856a6; }
+    .line { stroke: #cbd5e1; stroke-width: 2; }
+    .source { font-size: 19px; fill: #64748b; }
+  </style>
+  <text x="700" y="70" text-anchor="middle" class="title">자세 분석 참고 자료</text>
+
+  <rect x="90" y="115" width="1220" height="415" rx="18" fill="#ffffff"/>
+  <text x="125" y="165" class="section">목 각도에 따른 하중 — 건강iN 매거진</text>
+  <rect x="125" y="195" width="1150" height="58" rx="8" fill="#315ea8"/>
+  <text x="412" y="232" text-anchor="middle" class="head">목 각도</text>
+  <text x="987" y="232" text-anchor="middle" class="head">목뼈가 받는 하중</text>
+  <line x1="700" y1="195" x2="700" y2="493" class="line"/>
+  <line x1="125" y1="301" x2="1275" y2="301" class="line"/>
+  <line x1="125" y1="349" x2="1275" y2="349" class="line"/>
+  <line x1="125" y1="397" x2="1275" y2="397" class="line"/>
+  <line x1="125" y1="445" x2="1275" y2="445" class="line"/>
+  <line x1="125" y1="493" x2="1275" y2="493" class="line"/>
+  <text x="412" y="285" text-anchor="middle" class="cell">0°</text>
+  <text x="987" y="285" text-anchor="middle" class="score">4.5~5.4 kg</text>
+  <text x="412" y="333" text-anchor="middle" class="cell">15°</text>
+  <text x="987" y="333" text-anchor="middle" class="score">12.2 kg</text>
+  <text x="412" y="381" text-anchor="middle" class="cell">30°</text>
+  <text x="987" y="381" text-anchor="middle" class="score">18.1 kg</text>
+  <text x="412" y="429" text-anchor="middle" class="cell">45°</text>
+  <text x="987" y="429" text-anchor="middle" class="score">22.2 kg</text>
+  <text x="412" y="477" text-anchor="middle" class="cell">60°</text>
+  <text x="987" y="477" text-anchor="middle" class="score">27.2 kg</text>
+
+  <rect x="90" y="565" width="1220" height="365" rx="18" fill="#ffffff"/>
+  <text x="125" y="615" class="section">허리 기울기별 기본 점수 — RULA</text>
+  <rect x="125" y="645" width="1150" height="58" rx="8" fill="#2f7a65"/>
+  <text x="412" y="682" text-anchor="middle" class="head">허리 기울기</text>
+  <text x="987" y="682" text-anchor="middle" class="head">점수</text>
+  <line x1="700" y1="645" x2="700" y2="895" class="line"/>
+  <line x1="125" y1="751" x2="1275" y2="751" class="line"/>
+  <line x1="125" y1="799" x2="1275" y2="799" class="line"/>
+  <line x1="125" y1="847" x2="1275" y2="847" class="line"/>
+  <line x1="125" y1="895" x2="1275" y2="895" class="line"/>
+  <text x="412" y="735" text-anchor="middle" class="cell">0°</text>
+  <text x="987" y="735" text-anchor="middle" class="score">1점</text>
+  <text x="412" y="783" text-anchor="middle" class="cell">0°~20°</text>
+  <text x="987" y="783" text-anchor="middle" class="score">2점</text>
+  <text x="412" y="831" text-anchor="middle" class="cell">20°~60°</text>
+  <text x="987" y="831" text-anchor="middle" class="score">3점</text>
+  <text x="412" y="879" text-anchor="middle" class="cell">60° 초과</text>
+  <text x="987" y="879" text-anchor="middle" class="score">4점</text>
+  <text x="700" y="990" text-anchor="middle" class="source">참고: 건강iN 매거진 2017년 9월 · RULA 기준표</text>
+  <text x="700" y="1024" text-anchor="middle" class="source">제공된 본문 내용을 기준으로 정리</text>
+</svg>

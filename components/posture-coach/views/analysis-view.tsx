@@ -1,3 +1,4 @@
+import { CameraViewport } from "@/components/posture-coach/camera-viewport";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Pause, Play, SlidersHorizontal, VideoOff } from "lucide-react";
 import type { PostureResult, Settings } from "@/lib/types";
@@ -142,11 +143,9 @@ export function AnalysisView(props: AnalysisViewProps) {
           )}
         </div>
 
-        <div className="app-camera-frame relative mt-2 aspect-video overflow-hidden">
-          <video ref={videoRef} className="absolute inset-0 h-full w-full scale-x-[-1] object-cover" playsInline muted />
-          <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+        <CameraViewport videoRef={videoRef} canvasRef={canvasRef}>
           {!isRunning && (
-            <div className="app-camera-standby absolute inset-0 p-4">
+            <div className="app-camera-standby hidden sm:absolute sm:inset-0 sm:block sm:p-4">
               <div aria-hidden="true">
                 <span className="app-camera-standby-corner left-4 top-4 border-l border-t" />
                 <span className="app-camera-standby-corner right-4 top-4 border-r border-t" />
@@ -162,7 +161,8 @@ export function AnalysisView(props: AnalysisViewProps) {
               </p>
             </div>
           )}
-        </div>
+        </CameraViewport>
+        {!isRunning && <p className="mt-2 text-sm text-gray-600 sm:hidden">카메라 대기 중 · 분석을 시작해주세요.</p>}
 
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <button

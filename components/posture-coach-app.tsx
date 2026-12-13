@@ -8,8 +8,8 @@ import type { StretchDefinition } from "@/lib/types";
 import type { AppMode } from "@/components/posture-coach/types";
 import { AuthScreen } from "@/components/posture-coach/views/auth-screen";
 import { AnalysisView } from "@/components/posture-coach/views/analysis-view";
-import { HomeView } from "@/components/posture-coach/views/home-view";
-import { HistoryView } from "@/components/posture-coach/views/history-view";
+import dynamic from "next/dynamic";
+
 import { StretchingView } from "@/components/posture-coach/views/stretching-view";
 import { PostureCoachDialogs } from "@/components/posture-coach/views/posture-coach-dialogs";
 import { AppChrome } from "@/components/posture-coach/app-chrome";
@@ -23,6 +23,10 @@ import { getHomeScoreTone, getStatusFromScore } from "@/components/posture-coach
 import { getKoreaDateKey, getMonthKey, getScoreToneClass, shiftMonthKey } from "@/components/posture-coach/history-utils";
 import { createGrowthPostureWeek } from "@/components/posture-coach/growth-posture-utils";
 
+
+const loadingView = () => <div className="min-h-[520px] animate-pulse border border-[#12644C]/20 bg-white/60 p-5" role="status">화면을 불러오는 중…</div>;
+const HomeView = dynamic(() => import("@/components/posture-coach/views/home-view").then((module) => module.HomeView), { loading: loadingView });
+const HistoryView = dynamic(() => import("@/components/posture-coach/views/history-view").then((module) => module.HistoryView), { loading: loadingView });
 
 export function PostureCoachApp() {
   const {
